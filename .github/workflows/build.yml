@@ -1,0 +1,55 @@
+name: Build IPA
+on:
+  push:
+    branches: [main]
+    paths:
+      - "HSigner/**"
+      - "project.yml"
+      - "tools/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch zsign engine (pinned)
+        run: |
+          git clone https://github.com/zhlynn/zsign.git Vendor/zsign
+          cd Vendor/zsign
+          git checkout 9299685bab7ef99827e06e5dfda93af747386590
+          rm -rf .git
+          cd ../..
+          python3 tools/patch_zsign.py Vendor/zsign/src
+      - name: Generate app icon
+        run: python3 tools/make_icon.py
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project HSigner.xcodeproj -scheme HSigner \
+            -configuration Release -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HSigner.app Payload/
+          zip -r HSigner.ipa Payload
+          ls -lh HSigner.ipa
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HSigner-IPA
+          path: HSigner.ipa
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: H签名 IPA
+          files: HSigner.ipa
