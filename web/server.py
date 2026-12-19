@@ -67,7 +67,7 @@ PAGE = """<!doctype html>
   .foot{text-align:center;color:#999;font-size:12px;margin-top:22px;line-height:1.7}
 </style></head><body>
 <div class="wrap">
-  <div class="icon">H</div>
+  <img class="icon" src="https://raw.githubusercontent.com/hanbaba1/HSigner/main/Gnoix/Assets.xcassets/AppIcon.appiconset/icon-1024.png" alt="H签名">
   <h1>H签名</h1>
   <p class="sub">多容器免签运行 · 在线自签安装</p>
   <div class="card">
