@@ -1,0 +1,7 @@
+Vendor/
+build/
+Payload/
+*.ipa
+web/zsign
+web/HSigner.ipa
+__pycache__/

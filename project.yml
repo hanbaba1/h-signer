@@ -1,0 +1,45 @@
+name: HSigner
+options:
+  bundleIdPrefix: com.hanzhenghang
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  OpenSSL:
+    url: https://github.com/krzyzanowskim/OpenSSL
+    exactVersion: 3.3.3001
+  SWCompression:
+    url: https://github.com/tsolomko/SWCompression
+    exactVersion: 4.8.7
+  SideSign:
+    url: https://github.com/SideStore/SideSign
+    branch: main
+targets:
+  HSigner:
+    type: application
+    platform: iOS
+    sources:
+      - path: HSigner
+      - path: Vendor/zsign/src
+    dependencies:
+      - package: OpenSSL
+        product: OpenSSL
+      - package: SWCompression
+        product: SWCompression
+      - package: SideSign
+        product: SideSign
+    info:
+      path: HSigner/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hanzhenghang.hsigner
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        CLANG_CXX_LANGUAGE_STANDARD: "c++17"
+        SWIFT_OBJC_BRIDGING_HEADER: HSigner/ZsignBridge.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Vendor/zsign/src $(SRCROOT)/Vendor/zsign/src/common $(SRCROOT)/Vendor/zsign/src/third-party/zlib $(SRCROOT)/Vendor/zsign/src/third-party/minizip"
+        OTHER_LDFLAGS: "-lc++"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
