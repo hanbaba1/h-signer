@@ -24,6 +24,14 @@ ZSIGN = APP_DIR / "zsign"
 JOBS = Path(os.environ.get("JOBS_DIR", "/tmp/hsign-jobs"))
 ACCESS_CODE = os.environ.get("SIGN_ACCESS_CODE", "")
 JOB_TTL = 3600
+# Always sign the newest container release, not the copy baked into the
+# Docker image at build time (that copy goes stale on every new build).
+CONTAINER_IPA_URL = os.environ.get(
+    "CONTAINER_IPA_URL",
+    "https://github.com/hanbaba1/HSigner/releases/latest/download/HSigner.ipa")
+CONTAINER_CACHE = Path(os.environ.get(
+    "CONTAINER_CACHE", "/tmp/hsign-container/HSigner-latest.ipa"))
+CONTAINER_CACHE_TTL = 600
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 600 * 1024 * 1024
@@ -162,6 +170,31 @@ def ipa_info(path: Path):
     }
 
 
+def latest_container_ipa() -> Path:
+    """Newest H签名 release IPA, cached 10 min; baked-in copy on any failure."""
+    try:
+        if (CONTAINER_CACHE.exists()
+                and time.time() - CONTAINER_CACHE.stat().st_mtime < CONTAINER_CACHE_TTL
+                and ipa_info(CONTAINER_CACHE)["name"] == "H签名"):
+            return CONTAINER_CACHE
+    except Exception:
+        pass
+    try:
+        import urllib.request
+        CONTAINER_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CONTAINER_CACHE.with_suffix(".part")
+        req = urllib.request.Request(
+            CONTAINER_IPA_URL, headers={"User-Agent": "HSigner-web"})
+        with urllib.request.urlopen(req, timeout=120) as resp, open(tmp, "wb") as fh:
+            shutil.copyfileobj(resp, fh, length=1024 * 256)
+        if ipa_info(tmp)["name"] != "H签名":
+            raise ValueError("downloaded IPA is not H签名")
+        tmp.replace(CONTAINER_CACHE)
+        return CONTAINER_CACHE
+    except Exception:
+        return CONTAINER_IPA
+
+
 def provision_app_id(path: Path):
     data = path.read_bytes()
     start = data.find(b"<?xml")
@@ -210,9 +243,9 @@ def sign():
             src_ipa = job / "input.ipa"
             uploaded.save(src_ipa)
         else:
-            if not CONTAINER_IPA.exists():
+            src_ipa = latest_container_ipa()
+            if not src_ipa.exists():
                 return jsonify(error="服务器上还没有容器 IPA"), 500
-            src_ipa = CONTAINER_IPA
 
         try:
             info = ipa_info(src_ipa)
