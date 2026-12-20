@@ -249,7 +249,7 @@ def sign():
 
         (job / "meta.json").write_text(
             __import__("json").dumps(info, ensure_ascii=False), encoding="utf-8")
-        base = request.host_url.rstrip("/")
+        base = "https://" + request.host
         manifest_url = f"{base}/d/{token}/manifest.plist"
         from urllib.parse import quote
         install_url = ("itms-services://?action=download-manifest&url="
@@ -272,7 +272,7 @@ def manifest(token):
         abort(404)
     import json
     info = json.loads(meta_file.read_text(encoding="utf-8"))
-    base = request.host_url.rstrip("/")
+    base = "https://" + request.host
     plist = f"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>items</key><array><dict>
